@@ -1,18 +1,18 @@
 {
-  "name": "PRIXA AI",
-  "short_name": "PRIXA AI",
-  "description": "Assistant intelligent en francais et langues nationales de Guinee, cree par Fode Toure.",
-  "start_url": "/",
-  "scope": "/",
-  "display": "standalone",
-  "background_color": "#0d1b2a",
-  "theme_color": "#0d1b2a",
-  "orientation": "portrait",
-  "icons": [
-    {
-      "src": "/prixa-logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
-    }
-  ]
+"name": "PRIXA AI",
+"short_name": "PRIXA AI",
+"description": "Assistant intelligent en francais et langues nationales de Guinee, cree par Fode Toure.",
+"start_url": "/",
+"scope": "/",
+"display": "standalone",
+"background_color": "#0d1b2a",
+"theme_color": "#0d1b2a",
+"orientation": "portrait",
+"icons": [
+{
+"src": "/public/prixa-logo.svg",
+"sizes": "any",
+"type": "image/svg+xml"
+}
+]
 }
