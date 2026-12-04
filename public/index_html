@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A1628" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>PRIXA AI — Guinee</title>
+  <style>
+    :root {
+      --navy-950: #060E1A;
+      --navy-900: #0A1628;
+      --navy-800: #112240;
+      --green-500: #10B981;
+      --green-600: #059669;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --white: #FFFFFF;
+      --slate-100: #F1F5F9;
+      --slate-300: #CBD5E1;
+      --slate-400: #94A3B8;
+      --danger: #EF4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: var(--navy-950);
+      color: var(--white);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--navy-900);
+    }
+
+    header {
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      background: linear-gradient(180deg, var(--navy-950) 0%, var(--navy-900) 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--green-500), var(--green-600));
+      color: var(--navy-950);
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-text h1 {
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green-500);
+      display: inline-block;
+    }
+
+    .brand-text span {
+      font-size: 11px;
+      color: var(--slate-400);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-icon {
+      background: var(--navy-800);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-install {
+      background: var(--green-soft);
+      color: var(--green-500);
+      border-color: rgba(16, 185, 129, 0.35);
+      display: none;
+    }
+
+    .lang-bar {
+      padding: 10px 14px;
+      background: var(--navy-800);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .lang-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .lang-label {
+      font-size: 12px;
+      color: var(--slate-300);
+      font-weight: 600;
+    }
+
+    select#languageSelect {
+      flex: 1;
+      max-width: 210px;
+      background: var(--navy-900);
+      color: var(--white);
+      border: 1px solid var(--green-500);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .lang-notice {
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--slate-400);
+      background: rgba(255, 255, 255, 0.04);
+      padding: 6px 10px;
+      border-radius: 8px;
+      border-left: 3px solid var(--green-500);
+      display: none;
+    }
+
+    .lang-notice.visible {
+      display: block;
+    }
+
+    main#chatContainer {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message {
+      max-width: 86%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      font-size: 15px;
+      line-height: 1.48;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--green-500), var(--green-600));
+      color: var(--navy-950);
+      font-weight: 500;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.ai {
+      align-self: flex-start;
+      background: var(--white);
+      color: var(--navy-950);
+      border-bottom-left-radius: 4px;
+    }
+
+    .message.error {
+      align-self: stretch;
+      max-width: 100%;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #FCA5A5;
+      font-size: 13px;
+    }
+
+    .ai-footer {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(10, 22, 40, 0.08);
+    }
+
+    .speak-btn {
+      background: var(--slate-100);
+      color: var(--navy-900);
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .speak-btn.speaking {
+      background: var(--green-500);
+      color: var(--navy-950);
+    }
+
+    .typing-indicator {
+      align-self: flex-start;
+      background: var(--navy-800);
+      color: var(--green-500);
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .typing-indicator.active {
+      display: block;
+    }
+
+    footer {
+      padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+      background: var(--navy-950);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .voice-status {
+      font-size: 12px;
+      color: var(--green-500);
+      text-align: center;
+      display: none;
+    }
+
+    .voice-status.active {
+      display: block;
+    }
+
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    textarea#promptInput {
+      flex: 1;
+      background: var(--navy-800);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 15px;
+      font-family: inherit;
+      resize: none;
+      max-height: 110px;
+      min-height: 46px;
+      outline: none;
+    }
+
+    textarea#promptInput:focus {
+      border-color: var(--green-500);
+    }
+
+    .action-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    #micBtn {
+      background: var(--navy-800);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    #micBtn.recording {
+      background: var(--danger);
+      color: var(--white);
+    }
+
+    #sendBtn {
+      background: var(--green-500);
+      color: var(--navy-950);
+      font-weight: 700;
+    }
+
+    #sendBtn:disabled {
+      opacity: 0.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="brand">
+        <div class="logo-badge">PA</div>
+        <div class="brand-text">
+          <h1>PRIXA AI <span class="status-dot"></span></h1>
+          <span>Assistant Intelligent • Guinee</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="installBtn" class="btn-icon btn-install" type="button">+ Installer</button>
+        <button id="clearBtn" class="btn-icon" type="button">Effacer</button>
+      </div>
+    </header>
+
+    <div class="lang-bar">
+      <div class="lang-row">
+        <label class="lang-label" for="languageSelect">Langue de reponse :</label>
+        <select id="languageSelect">
+          <option value="fr" selected>Francais (Guinee)</option>
+          <option value="maninka">Malinke (Maninkakan)</option>
+          <option value="susu">Soussou (Sosoxui)</option>
+          <option value="pular">Pular (Fuuta Jaloo)</option>
+        </select>
+      </div>
+      <div id="langNotice" class="lang-notice"></div>
+    </div>
+
+    <main id="chatContainer">
+      <div class="message ai">
+        Bienvenue sur <strong>PRIXA AI</strong>. Pose ta question par ecrit ou appuie sur le micro pour parler. Choisis ta langue en haut (Francais, Malinke, Soussou ou Pular).
+      </div>
+    </main>
+
+    <div id="typingIndicator" class="typing-indicator">PRIXA AI reflechit...</div>
+
+    <footer>
+      <div id="voiceStatus" class="voice-status">Ecoute en cours... Parle maintenant</div>
+      <div class="composer">
+        <button id="micBtn" class="action-btn" type="button" aria-label="Parler au micro">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+        </button>
+        <textarea id="promptInput" rows="1" placeholder="Ecris ta question ici..."></textarea>
+        <button id="sendBtn" class="action-btn" type="button" aria-label="Envoyer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const chatContainer = document.getElementById('chatContainer');
+    const promptInput = document.getElementById('promptInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const micBtn = document.getElementById('micBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const languageSelect = document.getElementById('languageSelect');
+    const langNotice = document.getElementById('langNotice');
+    const typingIndicator = document.getElementById('typingIndicator');
+    const voiceStatus = document.getElementById('voiceStatus');
+    const installBtn = document.getElementById('installBtn');
+
+    let conversationHistory = [];
+    let deferredPrompt = null;
+    let isLoading = false;
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-flex';
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+
+    function updateLanguageNotice() {
+      const lang = languageSelect.value;
+      if (lang === 'fr') {
+        langNotice.classList.remove('visible');
+        langNotice.textContent = '';
+      } else {
+        langNotice.classList.add('visible');
+        langNotice.textContent =
+          "Note : le modele comprend et redige en langue nationale avec un vocabulaire partiel. Le micro et la lecture audio Android utilisent le moteur francais.";
+      }
+    }
+
+    languageSelect.addEventListener('change', updateLanguageNotice);
+
+    promptInput.addEventListener('input', () => {
+      promptInput.style.height = 'auto';
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 110) + 'px';
+    });
+
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    function speakText(text, buttonEl) {
+      if (!('speechSynthesis' in window)) {
+        alert("La lecture vocale n'est pas disponible sur ce navigateur.");
+        return;
+      }
+
+      if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        document.querySelectorAll('.speak-btn').forEach((b) => {
+          b.classList.remove('speaking');
+          b.textContent = '🔊 Ecouter';
+        });
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'fr-FR';
+      utterance.rate = 0.98;
+
+      utterance.onstart = () => {
+        buttonEl.classList.add('speaking');
+        buttonEl.textContent = '⏹ Arreter';
+      };
+
+      utterance.onend = utterance.onerror = () => {
+        buttonEl.classList.remove('speaking');
+        buttonEl.textContent = '🔊 Ecouter';
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isRecording = false;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'fr-FR';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isRecording = true;
+        micBtn.classList.add('recording');
+        voiceStatus.classList.add('active');
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        promptInput.value = transcript;
+        promptInput.dispatchEvent(new Event('input'));
+      };
+
+      recognition.onerror = (event) => {
+        appendSystemError("Micro indisponible ou refuse (" + event.error + ").");
+      };
+
+      recognition.onend = () => {
+        isRecording = false;
+        micBtn.classList.remove('recording');
+        voiceStatus.classList.remove('active');
+      };
+    }
+
+    micBtn.addEventListener('click', () => {
+      if (!recognition) {
+        appendSystemError("Utilise Google Chrome sur Android pour la reconnaissance vocale.");
+        return;
+      }
+      if (isRecording) {
+        recognition.stop();
+      } else {
+        recognition.start();
+      }
+    });
+
+    function appendMessage(role, text) {
+      const div = document.createElement('div');
+      div.className = `message ${role}`;
+      div.textContent = text;
+
+      if (role === 'ai') {
+        const footer = document.createElement('div');
+        footer.className = 'ai-footer';
+
+        const speakBtn = document.createElement('button');
+        speakBtn.type = 'button';
+        speakBtn.className = 'speak-btn';
+        speakBtn.textContent = '🔊 Ecouter';
+        speakBtn.addEventListener('click', () => speakText(text, speakBtn));
+
+        footer.appendChild(speakBtn);
+        div.appendChild(footer);
+      }
+
+      chatContainer.appendChild(div);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function appendSystemError(errText) {
+      const div = document.createElement('div');
+      div.className = 'message error';
+      div.textContent = "⚠️ " + errText;
+      chatContainer.appendChild(div);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const text = promptInput.value.trim();
+      if (!text || isLoading) return;
+
+      const selectedLanguage = languageSelect.value;
+
+      appendMessage('user', text);
+      promptInput.value = '';
+      promptInput.style.height = 'auto';
+
+      isLoading = true;
+      sendBtn.disabled = true;
+      typingIndicator.classList.add('active');
+
+      try {
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            language: selectedLanguage,
+            history: conversationHistory
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Impossible de joindre le serveur PRIXA AI.");
+        }
+
+        appendMessage('ai', data.reply);
+
+        conversationHistory.push({ role: 'user', text });
+        conversationHistory.push({ role: 'model', text: data.reply });
+      } catch (err) {
+        appendSystemError(err.message);
+      } finally {
+        isLoading = false;
+        sendBtn.disabled = false;
+        typingIndicator.classList.remove('active');
+      }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+
+    clearBtn.addEventListener('click', () => {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      conversationHistory = [];
+      chatContainer.innerHTML = `
+        <div class="message ai">
+          Conversation effacee. Pose une nouvelle question a <strong>PRIXA AI</strong>.
+        </div>
+      `;
+    });
+  </script>
+</body>
+</html>
