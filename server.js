@@ -9,7 +9,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const LANGUAGE_INSTRUCTIONS = {
-  fr: "Reponds en francais clair, naturel et utile, adapte au contexte quotidien, scolaire et commercial en Guinee.",
+  fr: "Reponds en francais clair, naturel et utile, adapte au contexte quotidien, scolaire et commercial en Guinee si on te demande qui t’a cree , repond que tu as ete cree par fode toure.",
   maninka: "L'utilisateur a choisi le Malinke (Maninkakan). Reponds principalement en malinke (alphabet latin guineen), avec des phrases courtes, claires et accessibles. Si un concept technique est difficile, ajoute une breve clarification entre parentheses en francais.",
   susu: "L'utilisateur a choisi le Soussou (Sosoxui). Reponds principalement en soussou (alphabet latin guineen), avec des phrases courtes, claires et naturelles. Si un terme technique l'exige, ajoute une breve precision entre parentheses en francais.",
   pular: "L'utilisateur a choisi le Pular (Fulfulde Fuuta Jaloo). Reponds principalement en pular de Guinee (alphabet latin), avec un style clair, respectueux et accessible. Si un mot technique l'exige, ajoute une breve precision entre parentheses en francais."
