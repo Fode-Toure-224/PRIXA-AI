@@ -1,0 +1,6 @@
+<svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="110" fill="#0d1b2a"/>
+<rect x="36" y="36" width="440" height="440" rx="84" fill="none" stroke="#10b981" stroke-width="10"/>
+<text x="256" y="295" font-family="Arial, sans-serif" font-size="168" font-weight="bold" fill="#ffffff" text-anchor="middle">PA</text>
+<circle cx="395" cy="125" r="24" fill="#10b981"/>
+</svg>
