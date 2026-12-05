@@ -216,6 +216,18 @@
       font-size: 13px;
     }
 
+    .chrome-fallback-btn {
+      align-self: flex-start;
+      background: var(--green-500);
+      color: var(--navy-950);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      display: inline-block;
+    }
+
     .ai-footer {
       margin-top: 8px;
       padding-top: 6px;
@@ -405,7 +417,6 @@
     let conversationHistory = [];
     let deferredPrompt = null;
     let isLoading = false;
-    let audioSecoursCourant = null;
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
@@ -530,63 +541,27 @@
       return corrigerPrononciationFr(nettoye);
     }
 
-    function lectureSecoursAudio(texte, buttonEl) {
-      if (audioSecoursCourant) {
-        audioSecoursCourant.pause();
-        audioSecoursCourant = null;
-        if (buttonEl) {
-          buttonEl.classList.remove("speaking");
-          buttonEl.textContent = "Écouter";
-        }
-        return;
-      }
+    function afficherOptionChrome() {
+      appendSystemError(
+        "La lecture vocale directe n'est pas supportée dans cette version de l'application. Ouvre PRIXA AI dans Chrome pour écouter la voix."
+      );
 
-      const extrait = texte.slice(0, 200);
-      const urlAudio =
-        "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=fr&q=" +
-        encodeURIComponent(extrait);
-
-      const audio = new Audio(urlAudio);
-      audioSecoursCourant = audio;
-
-      audio.onplay = () => {
-        if (buttonEl) {
-          buttonEl.classList.add("speaking");
-          buttonEl.textContent = "Arrêter";
-        }
-      };
-
-      audio.onended = audio.onerror = () => {
-        audioSecoursCourant = null;
-        if (buttonEl) {
-          buttonEl.classList.remove("speaking");
-          buttonEl.textContent = "Écouter";
-        }
-      };
-
-      audio.play().catch(() => {
-        audioSecoursCourant = null;
-        if (buttonEl) {
-          buttonEl.classList.remove("speaking");
-          buttonEl.textContent = "Écouter";
-        }
-        appendSystemError(
-          "Lecture audio impossible sur cet appareil. Vérifiez votre connexion internet et le volume média."
-        );
-      });
+      const lien = document.createElement("a");
+      lien.href = "https://prixa-ai.onrender.com";
+      lien.target = "_blank";
+      lien.rel = "noopener noreferrer";
+      lien.className = "chrome-fallback-btn";
+      lien.textContent = "Ouvrir dans Chrome pour écouter";
+      chatContainer.appendChild(lien);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
     }
 
     function speakText(text, buttonEl) {
       const cleanText = cleanTextForSpeech(text);
       if (!cleanText) return;
 
-      if (audioSecoursCourant) {
-        lectureSecoursAudio(cleanText, buttonEl);
-        return;
-      }
-
       if (!("speechSynthesis" in window)) {
-        lectureSecoursAudio(cleanText, buttonEl);
+        afficherOptionChrome();
         return;
       }
 
@@ -633,7 +608,7 @@
         utterance.onend = reinitialiserBouton;
         utterance.onerror = () => {
           reinitialiserBouton();
-          lectureSecoursAudio(cleanText, buttonEl);
+          afficherOptionChrome();
         };
 
         window.speechSynthesis.speak(utterance);
@@ -786,10 +761,6 @@
     clearBtn.addEventListener("click", () => {
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
-      }
-      if (audioSecoursCourant) {
-        audioSecoursCourant.pause();
-        audioSecoursCourant = null;
       }
       conversationHistory = [];
       chatContainer.innerHTML =
