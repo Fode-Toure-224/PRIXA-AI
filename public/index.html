@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="prixa-manifest-v2.json" />
   <link rel="icon" type="image/svg+xml" href="prixa-logo.svg" />
-  <title>PRIXA AI - Guinee</title>
+  <title>PRIXA AI - Guinée</title>
   <style>
     :root {
       --navy-950: #060E1A;
@@ -339,7 +339,7 @@
         <div class="logo-badge">PA</div>
         <div class="brand-text">
           <h1>PRIXA AI <span class="status-dot"></span></h1>
-          <span>Assistant Intelligent - Guinee</span>
+          <span>Assistant Intelligent · Guinée</span>
         </div>
       </div>
       <div class="header-actions">
@@ -350,10 +350,10 @@
 
     <div class="lang-bar">
       <div class="lang-row">
-        <label class="lang-label" for="languageSelect">Langue de reponse :</label>
+        <label class="lang-label" for="languageSelect">Langue de réponse :</label>
         <select id="languageSelect">
-          <option value="fr" selected>Francais (Guinee)</option>
-          <option value="maninka">Malinke (Maninkakan)</option>
+          <option value="fr" selected>Français (Guinée)</option>
+          <option value="maninka">Malinké (Maninkakan)</option>
           <option value="susu">Soussou (SosoXui)</option>
           <option value="pular">Pular (Futa Jaloo)</option>
         </select>
@@ -363,14 +363,14 @@
 
     <main id="chatContainer">
       <div class="message ai">
-        Bienvenue sur <strong>PRIXA AI</strong>. Pose ta question par ecrit ou appuie sur le micro pour parler. Choisis ta langue en haut (Francais, Malinke, Soussou ou Pular).
+        Bienvenue sur <strong>PRIXA AI</strong>. Pose ta question par écrit ou appuie sur le micro pour parler. Choisis ta langue en haut (Français, Malinké, Soussou ou Pular).
       </div>
     </main>
 
-    <div id="typingIndicator" class="typing-indicator">PRIXA AI reflechit...</div>
+    <div id="typingIndicator" class="typing-indicator">PRIXA AI réfléchit...</div>
 
     <footer>
-      <div id="voiceStatus" class="voice-status">Ecoute en cours... Parle maintenant</div>
+      <div id="voiceStatus" class="voice-status">Écoute en cours... Parle maintenant</div>
       <div class="composer">
         <button id="micBtn" class="action-btn" type="button" aria-label="Parler au micro">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -379,7 +379,7 @@
             <line x1="12" y1="19" x2="12" y2="22"></line>
           </svg>
         </button>
-        <textarea id="promptInput" rows="1" placeholder="Ecris ta question ici..."></textarea>
+        <textarea id="promptInput" rows="1" placeholder="Écris ta question ici..."></textarea>
         <button id="sendBtn" class="action-btn" type="button" aria-label="Envoyer">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <line x1="22" y1="2" x2="11" y2="13"></line>
@@ -405,6 +405,7 @@
     let conversationHistory = [];
     let deferredPrompt = null;
     let isLoading = false;
+    let audioSecoursCourant = null;
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
@@ -434,7 +435,7 @@
       } else {
         langNotice.classList.add("visible");
         langNotice.textContent =
-          "Note : le modele comprend et redige en langue nationale avec un vocabulaire partiel. Le micro et la lecture vocale utilisent le francais.";
+          "Note : le modèle comprend et rédige en langue nationale avec un vocabulaire partiel. Le micro et la lecture vocale utilisent le français.";
       }
     }
 
@@ -452,34 +453,140 @@
       }
     });
 
+    const REMPLACEMENTS_PRONONCIATION = [
+      [/\bPRIXA\s*AI\b/gi, "Prikssa Aï"],
+      [/\bPRIXA\s*IA\b/gi, "Prikssa Aï"],
+      [/\bPRIXA\b/gi, "Prikssa"],
+      [/\bFod[ée]\s+Tour[ée]\b/gi, "Fodé Touré"],
+      [/\bFod[ée]\b/gi, "Fodé"],
+      [/\bTour[ée]\b/gi, "Touré"],
+      [/\bIA\b/g, "intelligence artificielle"],
+      [/\bex\.\s*/gi, "par exemple, "],
+      [/\betc\.\b/gi, "et cetera"],
+      [/\bfrancais\b/gi, "français"],
+      [/\bguinee\b/gi, "Guinée"],
+      [/\bguineen\b/gi, "guinéen"],
+      [/\bguineenne\b/gi, "guinéenne"],
+      [/\breponse\b/gi, "réponse"],
+      [/\breponses\b/gi, "réponses"],
+      [/\becrit\b/gi, "écrit"],
+      [/\becrire\b/gi, "écrire"],
+      [/\becoutez\b/gi, "écoutez"],
+      [/\becouter\b/gi, "écouter"],
+      [/\barreter\b/gi, "arrêter"],
+      [/\bverifiez\b/gi, "vérifiez"],
+      [/\bverifie\b/gi, "vérifie"],
+      [/\bsynthese\b/gi, "synthèse"],
+      [/\breflechit\b/gi, "réfléchit"],
+      [/\beffacee\b/gi, "effacée"],
+      [/\beffacer\b/gi, "effacer"],
+      [/\bnumero\b/gi, "numéro"],
+      [/\bnumeros\b/gi, "numéros"],
+      [/\btelephone\b/gi, "téléphone"],
+      [/\btelephones\b/gi, "téléphones"],
+      [/\binteret\b/gi, "intérêt"],
+      [/\binterets\b/gi, "intérêts"],
+      [/\bprobleme\b/gi, "problème"],
+      [/\bproblemes\b/gi, "problèmes"],
+      [/\bsecurite\b/gi, "sécurité"],
+      [/\bqualite\b/gi, "qualité"],
+      [/\bactivite\b/gi, "activité"],
+      [/\bactivites\b/gi, "activités"],
+      [/\bcommunaute\b/gi, "communauté"],
+      [/\buniversite\b/gi, "université"],
+      [/\bmarche\b/gi, "marché"],
+      [/\bcote\b/gi, "côté"],
+      [/\brole\b/gi, "rôle"],
+      [/\betape\b/gi, "étape"],
+      [/\betapes\b/gi, "étapes"],
+      [/\bidee\b/gi, "idée"],
+      [/\bidees\b/gi, "idées"],
+      [/\bdej[aà]\b/gi, "déjà"],
+      [/\bvoila\b/gi, "voilà"],
+      [/\bapres\b/gi, "après"],
+      [/\btres\b/gi, "très"]
+    ];
+
+    function corrigerPrononciationFr(texte) {
+      let resultat = String(texte || "");
+      for (const [motif, remplacement] of REMPLACEMENTS_PRONONCIATION) {
+        resultat = resultat.replace(motif, remplacement);
+      }
+      return resultat
+        .replace(/\s+([,.;:!?])/g, "$1")
+        .replace(/([.!?])\s*/g, "$1 ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
     function cleanTextForSpeech(rawText) {
-      return String(rawText || "")
+      const nettoye = String(rawText || "")
         .replace(/\*\*/g, "")
+        .replace(/[•▪◦●◆►]/g, ". ")
         .replace(/[#*_`~]/g, "")
         .replace(/\s+/g, " ")
         .trim();
+
+      return corrigerPrononciationFr(nettoye);
+    }
+
+    function lectureSecoursAudio(texte, buttonEl) {
+      if (audioSecoursCourant) {
+        audioSecoursCourant.pause();
+        audioSecoursCourant = null;
+        if (buttonEl) {
+          buttonEl.classList.remove("speaking");
+          buttonEl.textContent = "Écouter";
+        }
+        return;
+      }
+
+      const extrait = texte.slice(0, 200);
+      const urlAudio =
+        "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=fr&q=" +
+        encodeURIComponent(extrait);
+
+      const audio = new Audio(urlAudio);
+      audioSecoursCourant = audio;
+
+      audio.onplay = () => {
+        if (buttonEl) {
+          buttonEl.classList.add("speaking");
+          buttonEl.textContent = "Arrêter";
+        }
+      };
+
+      audio.onended = audio.onerror = () => {
+        audioSecoursCourant = null;
+        if (buttonEl) {
+          buttonEl.classList.remove("speaking");
+          buttonEl.textContent = "Écouter";
+        }
+      };
+
+      audio.play().catch(() => {
+        audioSecoursCourant = null;
+        if (buttonEl) {
+          buttonEl.classList.remove("speaking");
+          buttonEl.textContent = "Écouter";
+        }
+        appendSystemError(
+          "Lecture audio impossible sur cet appareil. Vérifiez votre connexion internet et le volume média."
+        );
+      });
     }
 
     function speakText(text, buttonEl) {
       const cleanText = cleanTextForSpeech(text);
       if (!cleanText) return;
 
-      if (!("speechSynthesis" in window)) {
-        appendSystemError(
-          "Lecture vocale indisponible dans cette appli. Ouvrez PRIXA AI dans Chrome pour ecouter la voix."
-        );
+      if (audioSecoursCourant) {
+        lectureSecoursAudio(cleanText, buttonEl);
+        return;
+      }
 
-        const lienChrome = document.createElement("a");
-        lienChrome.href = "https://prixa-ai.onrender.com";
-        lienChrome.target = "_blank";
-        lienChrome.rel = "noopener noreferrer";
-        lienChrome.textContent = "Ouvrir dans Chrome pour ecouter";
-        lienChrome.style.display = "inline-block";
-        lienChrome.style.margin = "4px 0 8px";
-        lienChrome.style.color = "#10B981";
-        lienChrome.style.fontWeight = "600";
-        chatContainer.appendChild(lienChrome);
-        chatContainer.scrollTop = chatContainer.scrollHeight;
+      if (!("speechSynthesis" in window)) {
+        lectureSecoursAudio(cleanText, buttonEl);
         return;
       }
 
@@ -487,7 +594,7 @@
         window.speechSynthesis.cancel();
         document.querySelectorAll(".speak-btn").forEach((b) => {
           b.classList.remove("speaking");
-          b.textContent = "Ecouter";
+          b.textContent = "Écouter";
         });
         return;
       }
@@ -495,14 +602,16 @@
       const reinitialiserBouton = () => {
         if (buttonEl) {
           buttonEl.classList.remove("speaking");
-          buttonEl.textContent = "Ecouter";
+          buttonEl.textContent = "Écouter";
         }
       };
 
       const lancerLecture = () => {
         const voix = window.speechSynthesis.getVoices();
         const utterance = new SpeechSynthesisUtterance(cleanText);
-        const voixFr = voix.find((v) => v.lang && v.lang.toLowerCase().startsWith("fr"));
+        const voixFr =
+          voix.find((v) => v.lang && v.lang.toLowerCase() === "fr-fr") ||
+          voix.find((v) => v.lang && v.lang.toLowerCase().startsWith("fr"));
 
         if (voixFr) {
           utterance.voice = voixFr;
@@ -511,21 +620,20 @@
           utterance.lang = "fr-FR";
         }
 
-        utterance.rate = 0.92;
+        utterance.rate = 0.94;
+        utterance.pitch = 1.0;
 
         utterance.onstart = () => {
           if (buttonEl) {
             buttonEl.classList.add("speaking");
-            buttonEl.textContent = "Arreter";
+            buttonEl.textContent = "Arrêter";
           }
         };
 
         utterance.onend = reinitialiserBouton;
         utterance.onerror = () => {
           reinitialiserBouton();
-          appendSystemError(
-            "Impossible de lire a voix haute. Verifiez qu'un moteur vocal (ex. Services vocaux par Google) est actif dans Parametres > Synthese vocale."
-          );
+          lectureSecoursAudio(cleanText, buttonEl);
         };
 
         window.speechSynthesis.speak(utterance);
@@ -577,7 +685,7 @@
       };
 
       recognition.onerror = (event) => {
-        appendSystemError("Micro indisponible ou refuse (" + event.error + ").");
+        appendSystemError("Micro indisponible ou refusé (" + event.error + ").");
       };
 
       recognition.onend = () => {
@@ -611,7 +719,7 @@
         const speakBtn = document.createElement("button");
         speakBtn.type = "button";
         speakBtn.className = "speak-btn";
-        speakBtn.textContent = "Ecouter";
+        speakBtn.textContent = "Écouter";
         speakBtn.addEventListener("click", () => speakText(text, speakBtn));
 
         footer.appendChild(speakBtn);
@@ -679,9 +787,13 @@
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
+      if (audioSecoursCourant) {
+        audioSecoursCourant.pause();
+        audioSecoursCourant = null;
+      }
       conversationHistory = [];
       chatContainer.innerHTML =
-        '<div class="message ai">Conversation effacee. Pose une nouvelle question a <strong>PRIXA AI</strong>.</div>';
+        '<div class="message ai">Conversation effacée. Pose une nouvelle question à <strong>PRIXA AI</strong>.</div>';
     });
   </script>
 </body>
