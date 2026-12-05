@@ -46,6 +46,7 @@
       max-width: 480px;
       margin: 0 auto;
       background: var(--navy-900);
+      position: relative;
     }
 
     header {
@@ -62,6 +63,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
     }
 
     .logo-badge {
@@ -97,12 +99,17 @@
     .brand-text span {
       font-size: 11px;
       color: var(--slate-400);
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .btn-icon {
@@ -220,11 +227,12 @@
       align-self: flex-start;
       background: var(--green-500);
       color: var(--navy-950);
-      text-decoration: none;
+      border: none;
       font-weight: 700;
       font-size: 13px;
       padding: 9px 14px;
       border-radius: 10px;
+      cursor: pointer;
       display: inline-block;
     }
 
@@ -263,6 +271,105 @@
 
     .typing-indicator.active {
       display: block;
+    }
+
+    .history-drawer {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 14, 26, 0.85);
+      display: none;
+      justify-content: flex-end;
+      z-index: 50;
+    }
+
+    .history-drawer.open {
+      display: flex;
+    }
+
+    .history-panel {
+      width: 100%;
+      max-width: 390px;
+      height: 100%;
+      background: var(--navy-900);
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-header {
+      padding: 14px 16px;
+      background: var(--navy-950);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .history-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      background: var(--navy-800);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-query {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--white);
+      cursor: pointer;
+    }
+
+    .history-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--slate-400);
+    }
+
+    .history-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .history-mini-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--slate-100);
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .history-mini-btn.delete {
+      color: #FCA5A5;
+    }
+
+    .history-empty {
+      color: var(--slate-400);
+      font-size: 13px;
+      text-align: center;
+      padding: 24px 12px;
     }
 
     footer {
@@ -356,6 +463,7 @@
       </div>
       <div class="header-actions">
         <button id="installBtn" class="btn-icon btn-install" type="button">Installer</button>
+        <button id="historyBtn" class="btn-icon" type="button">Historique</button>
         <button id="clearBtn" class="btn-icon" type="button">Effacer</button>
       </div>
     </header>
@@ -400,14 +508,35 @@
         </button>
       </div>
     </footer>
+
+    <div id="historyDrawer" class="history-drawer" aria-hidden="true">
+      <div class="history-panel">
+        <div class="history-header">
+          <h2>Historique des recherches</h2>
+          <div style="display:flex; gap:6px;">
+            <button id="clearHistoryBtn" class="btn-icon" type="button">Tout vider</button>
+            <button id="closeHistoryBtn" class="btn-icon" type="button">Fermer</button>
+          </div>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </div>
   </div>
 
   <script>
+    const PRIXA_URL = "https://prixa-ai.onrender.com";
+    const HISTORIQUE_CLE = "prixa_historique_recherches_v1";
+
     const chatContainer = document.getElementById("chatContainer");
     const promptInput = document.getElementById("promptInput");
     const sendBtn = document.getElementById("sendBtn");
     const micBtn = document.getElementById("micBtn");
     const clearBtn = document.getElementById("clearBtn");
+    const historyBtn = document.getElementById("historyBtn");
+    const historyDrawer = document.getElementById("historyDrawer");
+    const historyList = document.getElementById("historyList");
+    const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+    const closeHistoryBtn = document.getElementById("closeHistoryBtn");
     const languageSelect = document.getElementById("languageSelect");
     const langNotice = document.getElementById("langNotice");
     const typingIndicator = document.getElementById("typingIndicator");
@@ -415,8 +544,169 @@
     const installBtn = document.getElementById("installBtn");
 
     let conversationHistory = [];
+    let searchHistory = chargerHistorique();
     let deferredPrompt = null;
     let isLoading = false;
+
+    function chargerHistorique() {
+      try {
+        const brut = localStorage.getItem(HISTORIQUE_CLE);
+        const parsed = brut ? JSON.parse(brut) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function sauvegarderHistorique() {
+      try {
+        localStorage.setItem(HISTORIQUE_CLE, JSON.stringify(searchHistory));
+      } catch (_) {}
+    }
+
+    function formaterHeure(timestamp) {
+      try {
+        return new Date(timestamp).toLocaleString("fr-FR", {
+          day: "2-digit",
+          month: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function ajouterRechercheHistorique(question, langue, reponse) {
+      const entree = {
+        id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+        question,
+        langue,
+        reponse: reponse || "",
+        date: Date.now()
+      };
+      searchHistory.unshift(entree);
+      if (searchHistory.length > 50) {
+        searchHistory = searchHistory.slice(0, 50);
+      }
+      sauvegarderHistorique();
+      rendreHistorique();
+    }
+
+    function mettreAJourReponseHistorique(question, reponse) {
+      const cible = searchHistory.find((item) => item.question === question && !item.reponse);
+      if (cible) {
+        cible.reponse = reponse;
+        sauvegarderHistorique();
+        rendreHistorique();
+      }
+    }
+
+    function supprimerEntreeHistorique(id) {
+      searchHistory = searchHistory.filter((item) => item.id !== id);
+      sauvegarderHistorique();
+      rendreHistorique();
+    }
+
+    function rendreHistorique() {
+      historyList.innerHTML = "";
+      if (!searchHistory.length) {
+        const vide = document.createElement("div");
+        vide.className = "history-empty";
+        vide.textContent = "Aucune recherche enregistrée pour le moment.";
+        historyList.appendChild(vide);
+        return;
+      }
+
+      searchHistory.forEach((item) => {
+        const carte = document.createElement("div");
+        carte.className = "history-item";
+
+        const titre = document.createElement("div");
+        titre.className = "history-query";
+        titre.textContent = item.question;
+        titre.addEventListener("click", () => {
+          rechargerRecherche(item);
+        });
+
+        const meta = document.createElement("div");
+        meta.className = "history-meta";
+
+        const info = document.createElement("span");
+        info.textContent = (item.langue || "fr").toUpperCase() + (item.date ? " · " + formaterHeure(item.date) : "");
+
+        const actions = document.createElement("div");
+        actions.className = "history-actions";
+
+        const relancerBtn = document.createElement("button");
+        relancerBtn.type = "button";
+        relancerBtn.className = "history-mini-btn";
+        relancerBtn.textContent = "Relancer";
+        relancerBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          fermerHistorique();
+          promptInput.value = item.question;
+          promptInput.dispatchEvent(new Event("input"));
+          sendMessage();
+        });
+
+        const supprBtn = document.createElement("button");
+        supprBtn.type = "button";
+        supprBtn.className = "history-mini-btn delete";
+        supprBtn.textContent = "Supprimer";
+        supprBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          supprimerEntreeHistorique(item.id);
+        });
+
+        actions.appendChild(relancerBtn);
+        actions.appendChild(supprBtn);
+        meta.appendChild(info);
+        meta.appendChild(actions);
+
+        carte.appendChild(titre);
+        carte.appendChild(meta);
+        historyList.appendChild(carte);
+      });
+    }
+
+    function rechargerRecherche(item) {
+      fermerHistorique();
+      chatContainer.innerHTML = "";
+      appendMessage("user", item.question);
+      if (item.reponse) {
+        appendMessage("ai", item.reponse);
+      } else {
+        promptInput.value = item.question;
+        promptInput.dispatchEvent(new Event("input"));
+        sendMessage();
+      }
+    }
+
+    function ouvrirHistorique() {
+      rendreHistorique();
+      historyDrawer.classList.add("open");
+      historyDrawer.setAttribute("aria-hidden", "false");
+    }
+
+    function fermerHistorique() {
+      historyDrawer.classList.remove("open");
+      historyDrawer.setAttribute("aria-hidden", "true");
+    }
+
+    historyBtn.addEventListener("click", ouvrirHistorique);
+    closeHistoryBtn.addEventListener("click", fermerHistorique);
+    historyDrawer.addEventListener("click", (e) => {
+      if (e.target === historyDrawer) {
+        fermerHistorique();
+      }
+    });
+
+    clearHistoryBtn.addEventListener("click", () => {
+      searchHistory = [];
+      sauvegarderHistorique();
+      rendreHistorique();
+    });
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
@@ -541,18 +831,40 @@
       return corrigerPrononciationFr(nettoye);
     }
 
+    function ouvrirDansChromeSecurise() {
+      try {
+        const estAndroid = /Android/i.test(navigator.userAgent || "");
+        if (estAndroid) {
+          const intentUrl =
+            "intent://prixa-ai.onrender.com/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" +
+            encodeURIComponent(PRIXA_URL) +
+            ";end";
+          window.location.href = intentUrl;
+          return;
+        }
+      } catch (_) {}
+
+      try {
+        const win = window.open(PRIXA_URL, "_blank", "noopener,noreferrer");
+        if (!win) {
+          window.location.assign(PRIXA_URL);
+        }
+      } catch (_) {
+        window.location.href = PRIXA_URL;
+      }
+    }
+
     function afficherOptionChrome() {
       appendSystemError(
-        "La lecture vocale directe n'est pas supportée dans cette version de l'application. Ouvre PRIXA AI dans Chrome pour écouter la voix."
+        "Pour écouter à voix haute, ouvre PRIXA AI dans Chrome."
       );
 
-      const lien = document.createElement("a");
-      lien.href = "https://prixa-ai.onrender.com";
-      lien.target = "_blank";
-      lien.rel = "noopener noreferrer";
-      lien.className = "chrome-fallback-btn";
-      lien.textContent = "Ouvrir dans Chrome pour écouter";
-      chatContainer.appendChild(lien);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chrome-fallback-btn";
+      btn.textContent = "Ouvrir dans Chrome pour écouter";
+      btn.addEventListener("click", ouvrirDansChromeSecurise);
+      chatContainer.appendChild(btn);
       chatContainer.scrollTop = chatContainer.scrollHeight;
     }
 
@@ -582,58 +894,67 @@
       };
 
       const lancerLecture = () => {
-        const voix = window.speechSynthesis.getVoices();
-        const utterance = new SpeechSynthesisUtterance(cleanText);
-        const voixFr =
-          voix.find((v) => v.lang && v.lang.toLowerCase() === "fr-fr") ||
-          voix.find((v) => v.lang && v.lang.toLowerCase().startsWith("fr"));
+        try {
+          const voix = window.speechSynthesis.getVoices();
+          const utterance = new SpeechSynthesisUtterance(cleanText);
+          const voixFr =
+            voix.find((v) => v.lang && v.lang.toLowerCase() === "fr-fr") ||
+            voix.find((v) => v.lang && v.lang.toLowerCase().startsWith("fr"));
 
-        if (voixFr) {
-          utterance.voice = voixFr;
-          utterance.lang = voixFr.lang;
-        } else {
-          utterance.lang = "fr-FR";
-        }
-
-        utterance.rate = 0.94;
-        utterance.pitch = 1.0;
-
-        utterance.onstart = () => {
-          if (buttonEl) {
-            buttonEl.classList.add("speaking");
-            buttonEl.textContent = "Arrêter";
+          if (voixFr) {
+            utterance.voice = voixFr;
+            utterance.lang = voixFr.lang;
+          } else {
+            utterance.lang = "fr-FR";
           }
-        };
 
-        utterance.onend = reinitialiserBouton;
-        utterance.onerror = () => {
+          utterance.rate = 0.94;
+          utterance.pitch = 1.0;
+
+          utterance.onstart = () => {
+            if (buttonEl) {
+              buttonEl.classList.add("speaking");
+              buttonEl.textContent = "Arrêter";
+            }
+          };
+
+          utterance.onend = reinitialiserBouton;
+          utterance.onerror = () => {
+            reinitialiserBouton();
+            afficherOptionChrome();
+          };
+
+          window.speechSynthesis.speak(utterance);
+        } catch (_) {
           reinitialiserBouton();
           afficherOptionChrome();
-        };
-
-        window.speechSynthesis.speak(utterance);
+        }
       };
 
-      const voixActuelles = window.speechSynthesis.getVoices();
-      if (voixActuelles.length > 0) {
-        lancerLecture();
-      } else {
-        let lance = false;
-        const onVoices = () => {
-          if (lance) return;
-          lance = true;
-          window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
+      try {
+        const voixActuelles = window.speechSynthesis.getVoices();
+        if (voixActuelles.length > 0) {
           lancerLecture();
-        };
-
-        window.speechSynthesis.addEventListener("voiceschanged", onVoices);
-        setTimeout(() => {
-          if (!lance) {
+        } else {
+          let lance = false;
+          const onVoices = () => {
+            if (lance) return;
             lance = true;
             window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
             lancerLecture();
-          }
-        }, 600);
+          };
+
+          window.speechSynthesis.addEventListener("voiceschanged", onVoices);
+          setTimeout(() => {
+            if (!lance) {
+              lance = true;
+              window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
+              lancerLecture();
+            }
+          }, 600);
+        }
+      } catch (_) {
+        afficherOptionChrome();
       }
     }
 
@@ -720,6 +1041,7 @@
       const selectedLanguage = languageSelect.value;
 
       appendMessage("user", text);
+      ajouterRechercheHistorique(text, selectedLanguage, "");
       promptInput.value = "";
       promptInput.style.height = "auto";
 
@@ -745,6 +1067,7 @@
         }
 
         appendMessage("ai", data.reply);
+        mettreAJourReponseHistorique(text, data.reply);
         conversationHistory.push({ role: "user", text });
         conversationHistory.push({ role: "model", text: data.reply });
       } catch (err) {
@@ -760,12 +1083,16 @@
 
     clearBtn.addEventListener("click", () => {
       if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
+        try {
+          window.speechSynthesis.cancel();
+        } catch (_) {}
       }
       conversationHistory = [];
       chatContainer.innerHTML =
         '<div class="message ai">Conversation effacée. Pose une nouvelle question à <strong>PRIXA AI</strong>.</div>';
     });
+
+    rendreHistorique();
   </script>
 </body>
 </html>
