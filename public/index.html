@@ -452,36 +452,86 @@
     });
 
     function speakText(text, buttonEl) {
-      if (!('speechSynthesis' in window)) {
-        alert("La lecture vocale n'est pas disponible sur ce navigateur.");
-        return;
-      }
+  if (!text) return;
 
-      if (window.speechSynthesis.speaking) {
-        window.speechSynthesis.cancel();
-        document.querySelectorAll('.speak-btn').forEach((b) => {
-          b.classList.remove('speaking');
-          b.textContent = '🔊 Ecouter';
-        });
-        return;
-      }
+  if (!("speechSynthesis" in window)) {
+    appendSystemError(
+      "Lecture vocale indisponible ici. Activez la Synthèse vocale dans Paramètres > Synthèse vocale sur Android ou ouvrez dans Chrome."
+    );
+    return;
+  }
 
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'fr-FR';
-      utterance.rate = 0.98;
+  if (window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
+    document.querySelectorAll(".speak-btn").forEach((b) => {
+      b.classList.remove("speaking");
+      b.textContent = "🔊 Ecouter";
+    });
+    return;
+  }
 
-      utterance.onstart = () => {
-        buttonEl.classList.add('speaking');
-        buttonEl.textContent = '⏹ Arreter';
-      };
-
-      utterance.onend = utterance.onerror = () => {
-        buttonEl.classList.remove('speaking');
-        buttonEl.textContent = '🔊 Ecouter';
-      };
-
-      window.speechSynthesis.speak(utterance);
+  const reinitialiserBouton = () => {
+    if (buttonEl) {
+      buttonEl.classList.remove("speaking");
+      buttonEl.textContent = "🔊 Ecouter";
     }
+  };
+
+  const lancerLecture = () => {
+    const voix = window.speechSynthesis.getVoices();
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voixFr = voix.find((v) => v.lang && v.lang.toLowerCase().startsWith("fr"));
+
+    if (voixFr) {
+      utterance.voice = voixFr;
+      utterance.lang = voixFr.lang;
+    } else {
+      utterance.lang = "fr-FR";
+    }
+
+    utterance.rate = 0.92;
+
+    utterance.onstart = () => {
+      if (buttonEl) {
+        buttonEl.classList.add("speaking");
+        buttonEl.textContent = "⏹ Arrêter";
+      }
+    };
+
+    utterance.onend = reinitialiserBouton;
+    utterance.onerror = () => {
+      reinitialiserBouton();
+      appendSystemError(
+        "Impossible de lire à voix haute. Vérifiez qu'un moteur vocal (ex. Services vocaux par Google) est actif dans Paramètres > Synthèse vocale."
+      );
+    };
+
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const voixActuelles = window.speechSynthesis.getVoices();
+  if (voixActuelles.length > 0) {
+    lancerLecture();
+  } else {
+    let lance = false;
+    const onVoices = () => {
+      if (lance) return;
+      lance = true;
+      window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
+      lancerLecture();
+    };
+
+    window.speechSynthesis.addEventListener("voiceschanged", onVoices);
+    setTimeout(() => {
+      if (!lance) {
+        lance = true;
+        window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
+        lancerLecture();
+      }
+    }, 600);
+  }
+}
+
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
