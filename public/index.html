@@ -453,6 +453,27 @@
 
     function speakText(text, buttonEl) {
   if (!text) return;
+function speakText(text, buttonEl) {
+  if (!text) return;
+
+  if (!("speechSynthesis" in window)) {
+    appendSystemError(
+      "Lecture vocale indisponible dans cette appli. Ouvrez PRIXA AI dans Chrome pour écouter la voix."
+    );
+
+    const lienChrome = document.createElement("a");
+    lienChrome.href = "https://prixa-ai.onrender.com";
+    lienChrome.target = "_blank";
+    lienChrome.rel = "noopener noreferrer";
+    lienChrome.textContent = "🌐 Ouvrir dans Chrome pour écouter";
+    lienChrome.style.display = "inline-block";
+    lienChrome.style.margin = "4px 0 8px";
+    lienChrome.style.color = "#10B981";
+    lienChrome.style.fontWeight = "600";
+    chatContainer.appendChild(lienChrome);
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+    return;
+  }
 
   if (!("speechSynthesis" in window)) {
     appendSystemError(
